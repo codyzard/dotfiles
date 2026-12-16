@@ -12,6 +12,7 @@ check_module() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  # shellcheck source=../lib/common.sh
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
   run_standalone_module "$@"
 fi

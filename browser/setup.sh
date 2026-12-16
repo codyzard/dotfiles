@@ -39,7 +39,7 @@ find_firefox_profile_dirs() {
           found_any=true
         fi
       fi
-    done < "$ini"
+    done <"$ini"
 
     if [[ "$found_any" == true ]]; then
       continue
@@ -52,6 +52,43 @@ find_firefox_profile_dirs() {
       fi
     done
   done
+}
+
+auto_rules_outdated() {
+  local src="$ROOT/browser/tabgroups_rules.json"
+  local converter="$ROOT/browser/convert_tabgroups.py"
+  local dest="$ROOT/browser/auto_tab_groups_rules.json"
+  [[ -r "$src" && -r "$converter" ]] || return 1
+  command -v python3 >/dev/null 2>&1 || return 1
+  ! python3 "$converter" --check "$src" "$dest" >/dev/null 2>&1
+}
+
+generate_auto_rules() {
+  local src="$ROOT/browser/tabgroups_rules.json"
+  local converter="$ROOT/browser/convert_tabgroups.py"
+  local dest="$ROOT/browser/auto_tab_groups_rules.json"
+
+  if [[ ! -r "$src" || ! -r "$converter" ]]; then
+    status_line "SKIP" "Auto Tab Groups rules" "converter or source rules missing"
+    return
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    status_line "WARN" "Auto Tab Groups rules" "python3 not found; using the committed file as-is"
+    return
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    if auto_rules_outdated; then
+      status_line "PLAN" "Auto Tab Groups rules" "would regenerate $dest from $src"
+    else
+      status_line "OK" "Auto Tab Groups rules" "generated file is up to date"
+    fi
+    return
+  fi
+
+  # The converter preserves timestamps and only rewrites when rule content
+  # actually changes, so this stays a no-op on normal setup runs.
+  python3 "$converter" "$src" "$dest" >/dev/null
 }
 
 ensure_firefox_user_js() {
@@ -72,9 +109,7 @@ ensure_firefox_user_js() {
 
 setup_module() {
   link_or_copy "$ROOT/browser/tabgroups_rules.json" "$HOME/.config/tabgroups_rules.json"
-  if command -v python3 >/dev/null 2>&1 && [[ -r "$ROOT/browser/convert_tabgroups.py" ]]; then
-    python3 "$ROOT/browser/convert_tabgroups.py" "$ROOT/browser/tabgroups_rules.json" "$ROOT/browser/auto_tab_groups_rules.json" >/dev/null
-  fi
+  generate_auto_rules
   if [[ -r "$ROOT/browser/auto_tab_groups_rules.json" ]]; then
     link_or_copy "$ROOT/browser/auto_tab_groups_rules.json" "$HOME/.config/auto_tab_groups_rules.json"
   fi
@@ -82,8 +117,24 @@ setup_module() {
 }
 
 check_module() {
+  local auto_rules="$ROOT/browser/auto_tab_groups_rules.json"
+
+  check_path "$ROOT/browser/tabgroups_rules.json" "Tab Groups rules (source)"
   check_path "$HOME/.config/tabgroups_rules.json" "Tab Groups rules (Chrome)"
-  check_path "$HOME/.config/auto_tab_groups_rules.json" "Auto Tab Groups rules (Firefox)"
+
+  if [[ -r "$auto_rules" ]]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+      status_line "WARN" "Auto Tab Groups rules (Firefox)" "python3 not found; cannot verify generated file"
+    elif auto_rules_outdated; then
+      status_line "MISS" "Auto Tab Groups rules (Firefox)" "generated file is out of date (run ./browser/setup.sh or ./setup.sh)"
+    else
+      status_line "OK" "Auto Tab Groups rules (Firefox)" "$auto_rules"
+    fi
+  else
+    status_line "MISS" "Auto Tab Groups rules (Firefox)" "generated file missing"
+  fi
+  check_path "$HOME/.config/auto_tab_groups_rules.json" "Auto Tab Groups rules (linked)"
+
   local ff_profile ff_found=false
   while IFS= read -r ff_profile; do
     [[ -n "$ff_profile" ]] || continue
@@ -96,6 +147,7 @@ check_module() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  # shellcheck source=../lib/common.sh
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
   run_standalone_module "$@"
 fi

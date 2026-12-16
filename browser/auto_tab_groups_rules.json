@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "exportDate": "2026-11-19T08:42:33.877146Z",
+  "exportDate": "2026-12-16T05:30:22.288587Z",
   "rules": {
     "rule-les9n5tx": {
       "id": "rule-les9n5tx",
@@ -38,13 +38,14 @@
         "*.google.com",
         "google.com",
         "!calendar.google.com",
-        "!translate.google.com"
+        "!translate.google.com",
+        "daily.dev"
       ],
       "color": "yellow",
       "enabled": true,
       "priority": 1,
       "isBlacklist": false,
-      "createdAt": "2026-11-19T08:42:33.877146Z"
+      "createdAt": "2026-12-16T05:30:22.288279Z"
     },
     "rule-lof4gr20": {
       "id": "rule-lof4gr20",
@@ -103,7 +104,7 @@
     },
     "rule-lof4p4bp": {
       "id": "rule-lof4p4bp",
-      "name": "Git",
+      "name": "Github",
       "domains": [
         "github.com"
       ],
@@ -111,7 +112,7 @@
       "enabled": true,
       "priority": 2,
       "isBlacklist": false,
-      "createdAt": "2026-11-19T08:42:33.877146Z"
+      "createdAt": "2026-12-16T05:30:22.288572Z"
     },
     "rule-lof4qr4a": {
       "id": "rule-lof4qr4a",
@@ -158,16 +159,16 @@
     },
     "rule-m0onke03": {
       "id": "rule-m0onke03",
-      "name": "stg",
+      "name": "Staging",
       "domains": [
-        "prtimes.basemachina.com",
-        "stg-prtimes.net"
+        "stg-prtimes.net",
+        "stg-prtimes.com"
       ],
-      "color": "yellow",
+      "color": "blue",
       "enabled": true,
       "priority": 2,
       "isBlacklist": false,
-      "createdAt": "2026-11-19T08:42:33.877146Z"
+      "createdAt": "2026-12-16T05:30:22.288578Z"
     },
     "rule-m2cqlz6v": {
       "id": "rule-m2cqlz6v",
@@ -184,18 +185,42 @@
     },
     "rule-mo18mt5y": {
       "id": "rule-mo18mt5y",
-      "name": "prtimes",
+      "name": "PR TIMES",
       "domains": [
         "prtimes.jp",
         "prtimes.co.jp",
         "prtimes.com"
       ],
-      "color": "blue",
+      "color": "yellow",
       "enabled": true,
       "priority": 2,
       "isBlacklist": false,
-      "createdAt": "2026-11-19T08:42:33.877146Z"
+      "createdAt": "2026-12-16T05:30:22.288581Z"
+    },
+    "rule-mvyqas78": {
+      "id": "rule-mvyqas78",
+      "name": "Basemachina",
+      "domains": [
+        "basemachina.com"
+      ],
+      "color": "purple",
+      "enabled": true,
+      "priority": 2,
+      "isBlacklist": false,
+      "createdAt": "2026-12-16T05:30:22.288583Z"
+    },
+    "rule-mwa3ddj5": {
+      "id": "rule-mwa3ddj5",
+      "name": "Metabase",
+      "domains": [
+        "metabase.prtimes-tools.jp"
+      ],
+      "color": "cyan",
+      "enabled": true,
+      "priority": 2,
+      "isBlacklist": false,
+      "createdAt": "2026-12-16T05:30:22.288584Z"
     }
   },
-  "totalRules": 14
+  "totalRules": 16
 }

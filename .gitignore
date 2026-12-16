@@ -3,3 +3,5 @@
 .gitconfig-work
 zsh/work.zsh
 *.local.*
+__pycache__/
+*.pyc

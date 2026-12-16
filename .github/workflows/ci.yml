@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-check:
+    name: Lint & check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            brew list shellcheck >/dev/null 2>&1 || brew install shellcheck
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y shellcheck
+          fi
+        shell: bash
+
+      - name: Install shfmt
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install mvdan.cc/sh/v3/cmd/shfmt@latest
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        shell: bash
+
+      - name: Bash syntax
+        run: |
+          git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+        shell: bash
+
+      - name: ShellCheck
+        run: |
+          git ls-files -z '*.sh' | xargs -0 shellcheck -x -S warning
+        shell: bash
+
+      - name: shfmt
+        run: |
+          git ls-files -z '*.sh' | xargs -0 shfmt -d -i 2 -ci
+        shell: bash
+
+      - name: Python syntax
+        run: python3 -m py_compile browser/convert_tabgroups.py .vscode/download-rscode.py
+        shell: bash
+
+      - name: JSON validity
+        run: |
+          for f in .vscode/settings.json browser/tabgroups_rules.json browser/auto_tab_groups_rules.json; do
+            python3 -m json.tool "$f" >/dev/null
+          done
+        shell: bash
+
+      - name: Generated browser rules are in sync
+        run: python3 browser/convert_tabgroups.py --check
+        shell: bash
+
+      - name: setup.sh --check (smoke test)
+        run: |
+          ./setup.sh --list
+          ./setup.sh --check > check.out 2>&1 || true
+          cat check.out
+          if grep -q '^\[FAIL\]' check.out; then
+            echo "::error::setup.sh --check reported [FAIL] items"
+            exit 1
+          fi
+          grep -q '^== Summary ==$' check.out
+        shell: bash
+
+      - name: --check and --dry-run are mutually exclusive
+        run: |
+          if ./setup.sh --check --dry-run >/dev/null 2>&1; then
+            echo "::error::--check --dry-run should be rejected"
+            exit 1
+          fi
+        shell: bash
+
+      - name: --dry-run touches nothing
+        run: |
+          tmp_home="$(mktemp -d)"
+          set +e
+          HOME="$tmp_home" ./setup.sh --dry-run > dry-run.out 2>&1
+          status=$?
+          set -e
+          cat dry-run.out
+          created="$(find "$tmp_home" -mindepth 1 | wc -l | tr -d ' ')"
+          rm -rf "$tmp_home"
+          if [ "$status" != "0" ]; then
+            echo "::error::--dry-run exited with $status"
+            exit 1
+          fi
+          if [ "$created" != "0" ]; then
+            echo "::error::--dry-run created $created entries under HOME"
+            exit 1
+          fi
+        shell: bash

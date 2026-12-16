@@ -230,25 +230,30 @@ check_path() {
 }
 
 check_font() {
-  local font_name="$1"
+  local font_name="$1" dir found
   if [[ "$OS" == "macos" ]]; then
-    local dir
     for dir in "$HOME/Library/Fonts" "/Library/Fonts"; do
-      if [[ -d "$dir" ]] && find "$dir" -maxdepth 2 -iname "*fira*code*" -print -quit 2>/dev/null | grep -q .; then
+      [[ -d "$dir" ]] || continue
+      found="$(find "$dir" -maxdepth 2 -iname "*fira*code*" -print -quit 2>/dev/null || true)"
+      if [[ -n "$found" ]]; then
         status_line "OK" "Font $font_name" "$dir"
         return 0
       fi
     done
   else
     if command -v fc-list >/dev/null 2>&1; then
-      if fc-list : family 2>/dev/null | grep -qi "$font_name"; then
+      # Captured instead of piped into `grep -q`: the early exit races with
+      # pipefail and can make a present font look missing.
+      found="$(fc-list : family 2>/dev/null || true)"
+      if grep -qi "$font_name" <<<"$found"; then
         status_line "OK" "Font $font_name" "found via fc-list"
         return 0
       fi
     fi
-    local dir
     for dir in "$HOME/.local/share/fonts" "/usr/share/fonts" "/usr/local/share/fonts"; do
-      if [[ -d "$dir" ]] && find "$dir" -maxdepth 3 -iname "*fira*code*" -print -quit 2>/dev/null | grep -q .; then
+      [[ -d "$dir" ]] || continue
+      found="$(find "$dir" -maxdepth 3 -iname "*fira*code*" -print -quit 2>/dev/null || true)"
+      if [[ -n "$found" ]]; then
         status_line "OK" "Font $font_name" "$dir"
         return 0
       fi

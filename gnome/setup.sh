@@ -8,16 +8,32 @@ set -euo pipefail
 # - GNOME power shortcuts (Ctrl+Alt+Q suspend, Ctrl+Alt+L log out)
 # - GNOME & GDM display layout (~/.config/monitors.xml -> /etc/xdg/monitors.xml)
 
+# Under `set -o pipefail`, piping into `grep -q` is a race: grep exits at the
+# first match, the producer gets SIGPIPE, and the pipeline reports failure.
+# Capture the output first instead.
+matches_any() {
+  local pattern="$1" input="$2"
+  grep -q "$pattern" <<<"$input"
+}
+
+has_gsettings_schema() {
+  local schema="$1" schemas
+  schemas="$(gsettings list-schemas 2>/dev/null || true)"
+  grep -qx "$schema" <<<"$schemas"
+}
+
 check_gnome_ext_pattern() {
-  local pattern="$1"
+  local pattern="$1" dir listed found
   if command -v gnome-extensions >/dev/null 2>&1; then
-    if gnome-extensions list 2>/dev/null | grep -qi "$pattern"; then
+    listed="$(gnome-extensions list 2>/dev/null || true)"
+    if matches_any "$pattern" "$listed"; then
       return 0
     fi
   fi
-  local dir
   for dir in "$HOME/.local/share/gnome-shell/extensions" "/usr/share/gnome-shell/extensions"; do
-    if [[ -d "$dir" ]] && find "$dir" -maxdepth 1 -iname "*${pattern}*" -print -quit 2>/dev/null | grep -q .; then
+    [[ -d "$dir" ]] || continue
+    found="$(find "$dir" -maxdepth 1 -iname "*${pattern}*" -print -quit 2>/dev/null || true)"
+    if [[ -n "$found" ]]; then
       return 0
     fi
   done
@@ -29,7 +45,7 @@ add_gnome_custom_keybinding() {
   if ! command -v gsettings >/dev/null 2>&1; then
     return 1
   fi
-  if ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
+  if ! has_gsettings_schema "org.gnome.settings-daemon.plugins.media-keys"; then
     return 1
   fi
 
@@ -179,7 +195,7 @@ ensure_wl_clipboard() {
 configure_vicinae_gnome_shortcut() {
   local vicinae_bin="$1"
   if ! command -v gsettings >/dev/null 2>&1 ||
-    ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
+    ! has_gsettings_schema "org.gnome.settings-daemon.plugins.media-keys"; then
     return
   fi
 
@@ -259,7 +275,7 @@ ensure_instant_screenshot() {
   fi
 
   if command -v gsettings >/dev/null 2>&1 &&
-    gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.shell.keybindings"; then
+    has_gsettings_schema "org.gnome.shell.keybindings"; then
     local desired="['<Shift><Super>s', 'Print']"
     local cur
     cur="$(gsettings get org.gnome.shell.keybindings show-screenshot-ui 2>/dev/null || true)"
@@ -272,7 +288,7 @@ ensure_instant_screenshot() {
 
 ensure_gnome_power_shortcuts() {
   if ! command -v gsettings >/dev/null 2>&1 ||
-    ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
+    ! has_gsettings_schema "org.gnome.settings-daemon.plugins.media-keys"; then
     return
   fi
 
@@ -296,7 +312,7 @@ ensure_gnome_power_shortcuts() {
 ensure_gnome_audio() {
   # 1. Enable GNOME Over-Amplification (allows volume up to 150%)
   if command -v gsettings >/dev/null 2>&1 &&
-    gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.desktop.sound"; then
+    has_gsettings_schema "org.gnome.desktop.sound"; then
     local cur_overamp
     cur_overamp="$(gsettings get org.gnome.desktop.sound allow-volume-above-100-percent 2>/dev/null || true)"
     if [[ "$cur_overamp" != "true" ]]; then

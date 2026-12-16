@@ -13,6 +13,10 @@ ensure_wezterm_wallpaper() {
     status_line "WARN" "WezTerm wallpaper" "curl not found; skipping download"
     return
   fi
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "WezTerm wallpaper" "would download $WEZTERM_WALLPAPER_URL"
+    return
+  fi
   mkdir -p "$(dirname "$WEZTERM_WALLPAPER_DEST")"
   status_line "ACTION" "WezTerm wallpaper" "downloading"
   if curl -fsSL "$WEZTERM_WALLPAPER_URL" -o "$WEZTERM_WALLPAPER_DEST"; then
@@ -30,11 +34,12 @@ setup_module() {
 
 check_module() {
   check_path "$HOME/.wezterm.lua" "WezTerm config"
-  check_path "$WEZTERM_WALLPAPER_DEST" "WezTerm background (optional)"
+  check_path "$WEZTERM_WALLPAPER_DEST" "WezTerm background (optional)" true
   check_cmd "wezterm"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  # shellcheck source=../lib/common.sh
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
   run_standalone_module "$@"
 fi

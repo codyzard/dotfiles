@@ -41,10 +41,10 @@ add_gnome_custom_keybinding() {
   cur_cmd="$(gsettings get "$schema" command 2>/dev/null || true)"
   cur_name="$(gsettings get "$schema" name 2>/dev/null || true)"
 
-  if [[ "$current" == *"'$kb_path'"* \
-     && "$cur_binding" == "'$binding'" \
-     && "$cur_cmd" == "'$cmd'" \
-     && "$cur_name" == "'$name'" ]]; then
+  if [[ "$current" == *"'$kb_path'"* &&
+    "$cur_binding" == "'$binding'" &&
+    "$cur_cmd" == "'$cmd'" &&
+    "$cur_name" == "'$name'" ]]; then
     return 0
   fi
 
@@ -131,7 +131,7 @@ install_gnome_extension_by_pk() {
   local meta_json ext_info uuid dl_url tmp_zip
   meta_json="$(curl -fsSL "https://extensions.gnome.org/extension-info/?pk=${pk}&shell_version=${shell_ver}" 2>/dev/null || true)"
   ext_info="$(printf '%s' "$meta_json" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('uuid',''), d.get('download_url',''))" 2>/dev/null || true)"
-  read -r uuid dl_url <<< "$ext_info"
+  read -r uuid dl_url <<<"$ext_info"
 
   # Fallback: extension hasn't listed the latest GNOME version yet -> pick highest supported version
   if [[ -z "$dl_url" ]]; then
@@ -141,7 +141,7 @@ install_gnome_extension_by_pk() {
     if [[ -n "$latest_ver" ]]; then
       meta_json="$(curl -fsSL "https://extensions.gnome.org/extension-info/?pk=${pk}&shell_version=${latest_ver}" 2>/dev/null || true)"
       ext_info="$(printf '%s' "$meta_json" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('uuid',''), d.get('download_url',''))" 2>/dev/null || true)"
-      read -r uuid dl_url <<< "$ext_info"
+      read -r uuid dl_url <<<"$ext_info"
     fi
   fi
 
@@ -151,8 +151,8 @@ install_gnome_extension_by_pk() {
   fi
 
   tmp_zip="$(mktemp --suffix=.zip)"
-  if curl -fsSL "https://extensions.gnome.org${dl_url}" -o "$tmp_zip" \
-     && gnome-extensions install --force "$tmp_zip" >/dev/null 2>&1; then
+  if curl -fsSL "https://extensions.gnome.org${dl_url}" -o "$tmp_zip" &&
+    gnome-extensions install --force "$tmp_zip" >/dev/null 2>&1; then
     rm -f "$tmp_zip"
     local meta_file="$HOME/.local/share/gnome-shell/extensions/${uuid}/metadata.json"
     if [[ -n "$shell_ver" && -w "$meta_file" ]]; then
@@ -178,8 +178,8 @@ ensure_wl_clipboard() {
 
 configure_vicinae_gnome_shortcut() {
   local vicinae_bin="$1"
-  if ! command -v gsettings >/dev/null 2>&1 \
-     || ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
+  if ! command -v gsettings >/dev/null 2>&1 ||
+    ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
     return
   fi
 
@@ -227,8 +227,8 @@ ensure_vicinae() {
   status_line "OK" "Vicinae" "$vicinae_bin"
 
   if command -v systemctl >/dev/null 2>&1; then
-    if systemctl --user is-enabled vicinae.service >/dev/null 2>&1 \
-       && systemctl --user is-active vicinae.service >/dev/null 2>&1; then
+    if systemctl --user is-enabled vicinae.service >/dev/null 2>&1 &&
+      systemctl --user is-active vicinae.service >/dev/null 2>&1; then
       status_line "OK" "vicinae.service" "enabled & active"
     else
       status_line "ACTION" "vicinae.service" "enabling and starting user service"
@@ -258,8 +258,8 @@ ensure_instant_screenshot() {
     fi
   fi
 
-  if command -v gsettings >/dev/null 2>&1 \
-     && gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.shell.keybindings"; then
+  if command -v gsettings >/dev/null 2>&1 &&
+    gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.shell.keybindings"; then
     local desired="['<Shift><Super>s', 'Print']"
     local cur
     cur="$(gsettings get org.gnome.shell.keybindings show-screenshot-ui 2>/dev/null || true)"
@@ -271,8 +271,8 @@ ensure_instant_screenshot() {
 }
 
 ensure_gnome_power_shortcuts() {
-  if ! command -v gsettings >/dev/null 2>&1 \
-     || ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
+  if ! command -v gsettings >/dev/null 2>&1 ||
+    ! gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.settings-daemon.plugins.media-keys"; then
     return
   fi
 
@@ -295,8 +295,8 @@ ensure_gnome_power_shortcuts() {
 
 ensure_gnome_audio() {
   # 1. Enable GNOME Over-Amplification (allows volume up to 150%)
-  if command -v gsettings >/dev/null 2>&1 \
-     && gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.desktop.sound"; then
+  if command -v gsettings >/dev/null 2>&1 &&
+    gsettings list-schemas 2>/dev/null | grep -qx "org.gnome.desktop.sound"; then
     local cur_overamp
     cur_overamp="$(gsettings get org.gnome.desktop.sound allow-volume-above-100-percent 2>/dev/null || true)"
     if [[ "$cur_overamp" != "true" ]]; then
@@ -339,8 +339,8 @@ ensure_gdm_monitors() {
   # If GNOME Settings overwrote ~/.config/monitors.xml with a newer regular file,
   # pull the updated layout back into the repo before linking/copying.
   if [[ -f "$user_monitors" && ! -L "$user_monitors" ]]; then
-    if [[ ! -e "$repo_monitors" || "$user_monitors" -nt "$repo_monitors" ]] \
-       && ! cmp -s "$user_monitors" "$repo_monitors" 2>/dev/null; then
+    if [[ ! -e "$repo_monitors" || "$user_monitors" -nt "$repo_monitors" ]] &&
+      ! cmp -s "$user_monitors" "$repo_monitors" 2>/dev/null; then
       cp "$user_monitors" "$repo_monitors"
       status_line "OK" "GNOME monitors.xml" "captured latest layout into $repo_monitors"
     fi
@@ -371,6 +371,10 @@ ensure_gdm_monitors() {
 setup_module() {
   if [[ "$OS" != "linux" ]]; then
     status_line "SKIP" "GNOME desktop (Vicinae, GhostShot, power shortcuts, audio, monitors)" "linux only"
+    return
+  fi
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "GNOME desktop" "would configure Vicinae, GhostShot, power shortcuts, audio and GDM monitor layout"
     return
   fi
   ensure_vicinae
@@ -417,6 +421,7 @@ check_module() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  # shellcheck source=../lib/common.sh
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
   run_standalone_module "$@"
 fi

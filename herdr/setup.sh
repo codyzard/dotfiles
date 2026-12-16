@@ -7,10 +7,11 @@ setup_module() {
 
 check_module() {
   check_path "$HOME/.config/herdr/config.toml" "Herdr config"
-  check_cmd "herdr" "herdr cli (optional)"
+  check_cmd "herdr" "herdr cli (optional)" true
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  # shellcheck source=../lib/common.sh
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
   run_standalone_module "$@"
 fi

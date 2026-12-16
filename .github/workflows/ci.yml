@@ -21,20 +21,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The macOS runner image does not ship Go, so install shfmt from Homebrew
-      # there and only use `go install` on Linux.
+      # Pinned versions so a new upstream release cannot turn a green build red
+      # on its own (SC2337, for example, only exists from ShellCheck 0.12.0 on)
+      # and so local runs lint exactly like CI.
       - name: Install lint tools
+        env:
+          SHELLCHECK_VERSION: v0.12.0
+          SHFMT_VERSION: v3.15.0
         run: |
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            for formula in shellcheck shfmt; do
-              brew list "$formula" >/dev/null 2>&1 || brew install "$formula"
-            done
-          else
-            sudo apt-get update -qq
-            sudo apt-get install -y shellcheck
-            GOBIN="$RUNNER_TEMP/bin" go install mvdan.cc/sh/v3/cmd/shfmt@latest
-            echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          fi
+          case "$RUNNER_OS-$(uname -m)" in
+            macOS-arm64) sc_os=darwin sc_arch=aarch64 shfmt_arch=darwin_arm64 ;;
+            Linux-x86_64) sc_os=linux sc_arch=x86_64 shfmt_arch=linux_amd64 ;;
+            *)
+              echo "::error::unsupported runner"
+              exit 1
+              ;;
+          esac
+
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL \
+            "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.${sc_os}.${sc_arch}.tar.xz" |
+            tar -xJ -C "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}/shellcheck" "$RUNNER_TEMP/bin/"
+
+          curl -fsSL -o "$RUNNER_TEMP/bin/shfmt" \
+            "https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/shfmt_${SHFMT_VERSION}_${shfmt_arch}"
+          chmod +x "$RUNNER_TEMP/bin/shfmt"
+
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/shellcheck" --version
+          "$RUNNER_TEMP/bin/shfmt" --version
         shell: bash
 
       - name: Bash syntax

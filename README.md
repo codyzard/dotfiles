@@ -124,3 +124,8 @@ Automatically handles on Linux (skipped on macOS):
   (`.vscode/setup.sh`) and libraries (`macos/defaults.sh`) are covered too.
 - Format shell scripts with `git ls-files -z '*.sh' | xargs -0 shfmt -w -i 2 -ci`.
 - Lint with `git ls-files -z '*.sh' | xargs -0 shellcheck -x -S warning`.
+- CI pins ShellCheck `v0.12.0` and shfmt `v3.15.0`; install the same versions
+  locally so a newer release cannot fail the build with rules you cannot see.
+- Do not pipe into `grep -q` under `set -o pipefail`: `grep` exits at the first
+  match, the producer gets SIGPIPE and the pipeline reports failure. Capture the
+  output first (`grep -q "$pat" <<<"$out"`).

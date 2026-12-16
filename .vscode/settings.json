@@ -1,33 +1,33 @@
 {
   "[css]": {
-    "editor.defaultFormatter": "stylelint.vscode-stylelint",
+    "editor.defaultFormatter": "stylelint.vscode-stylelint"
   },
   "[lua]": {
-    "editor.defaultFormatter": "Koihik.vscode-lua-format",
+    "editor.defaultFormatter": "Koihik.vscode-lua-format"
   },
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": true
   },
   "[javascriptreact]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": true
   },
   "[json]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": true
   },
   "[jsonc]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": true
   },
   "[typescript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": true
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": true
   },
 
   "editor.defaultFormatter": "oxc.oxc-vscode",
@@ -35,7 +35,7 @@
 
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "always",
-    "source.fixAll.stylelint": "always",
+    "source.fixAll.stylelint": "always"
   },
 
   "oxc.enable.oxfmt": true,
@@ -62,7 +62,7 @@
   "terminal.integrated.defaultProfile.linux": "zsh",
   "terminal.integrated.env.osx": {
     "FIG_NEW_SESSION": "1",
-    "Q_NEW_SESSION": "1",
+    "Q_NEW_SESSION": "1"
   },
   "typescript.updateImportsOnFileMove.enabled": "always",
   "vsicons.dontShowNewVersionMessage": true,
@@ -78,7 +78,7 @@
   "editor.fontLigatures": true,
   "editor.fontVariations": true,
   "editor.tokenColorCustomizations": {
-    "textMateRules": [{ "scope": ["comment"], "settings": { "fontStyle": "italic" } }],
+    "textMateRules": [{ "scope": ["comment"], "settings": { "fontStyle": "italic" } }]
   },
   "vscode-pets.throwBallWithMouse": true,
   "vscode-pets.theme": "winter",
@@ -92,12 +92,12 @@
     "https://www.schemastore.org/": true,
     "https://json.schemastore.org/": true,
     "https://json-schema.org/": true,
-    "https://biomejs.dev": true,
+    "https://biomejs.dev": true
   },
   "chat.viewSessions.orientation": "stacked",
   "workbench.browser.enableChatTools": true,
   "biome.suggestInstallingGlobally": false,
   "gitlens.ai.model": "vscode",
   "gitlens.ai.vscode.model": "copilot:gpt-4.1",
-  "git.openRepositoryInParentFolders": "always",
+  "git.openRepositoryInParentFolders": "always"
 }

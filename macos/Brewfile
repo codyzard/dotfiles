@@ -1,0 +1,130 @@
+# Homebrew manifest for macOS — installed with `brew bundle install --file=macos/Brewfile`
+# Refresh with: brew bundle dump --file=macos/Brewfile --force (then drop vscode lines)
+# VS Code extensions are tracked separately in .vscode/extensions.txt.
+
+tap "anomalyco/tap", trusted: { formulae: ["opencode-v2"] }
+tap "fujiwara/tap"
+tap "hashicorp/tap"
+tap "nikitabobko/tap"
+# Run your GitHub Actions locally
+brew "act"
+# Automate deployment, configuration, and upgrading
+brew "ansible"
+# Official Amazon AWS command-line interface
+brew "awscli"
+# Dependency Manager for PHP
+brew "composer"
+# Modern, maintained replacement for ls
+brew "eza"
+# Open-source, cross-platform JavaScript runtime environment
+brew "node"
+# Interact with Google Gemini AI models from the command-line
+brew "gemini-cli"
+# GitHub command-line tool
+brew "gh"
+# GIF image/animation creator/editor
+brew "gifsicle"
+# Git extension for versioning large files
+brew "git-lfs"
+# Open source programming language to build simple/reliable/efficient software
+brew "go"
+# Agent multiplexer that lives in your terminal
+brew "herdr"
+# Lightweight and flexible command-line JSON processor
+brew "jq"
+# Simple tool to make locally trusted development certificates
+brew "mkcert"
+# Ambitious Vim-fork focused on extensibility and agility
+brew "neovim"
+# Node.js version manager
+brew "nodenv"
+# Libraries for security-enabled client and server applications
+brew "nss"
+# Manage multiple Node.js versions
+brew "nvm"
+# Generate clients, server & docs from an OpenAPI spec (v2, v3)
+brew "openapi-generator"
+# AI coding agent, built for the terminal
+brew "opencode"
+# Execute binaries from Python packages in isolated environments
+brew "pipx"
+# Fast, disk space efficient package manager
+brew "pnpm"
+# Theme for zsh
+# Display and control your Android device
+brew "scrcpy"
+# Terraform version manager inspired by rbenv
+brew "tfenv", link: false
+# Terraform/OpenTofu state migration tool for GitOps
+brew "tfmigrate"
+# Display directories as trees (with optional color/HTML output)
+brew "tree"
+# Language for application scale JavaScript development
+brew "typescript"
+# Watch files and take action when they change
+brew "watchman"
+# JavaScript package manager
+brew "yarn"
+# Feature-rich command-line audio/video downloader
+brew "yt-dlp"
+# Shell extension to navigate your filesystem faster
+brew "zoxide"
+# Fish-like fast/unobtrusive autosuggestions for zsh
+brew "zsh-autosuggestions"
+# Fish shell like syntax highlighting for zsh
+brew "zsh-syntax-highlighting"
+# Password manager that keeps all passwords secure behind one password
+cask "1password"
+# Command-line interface for 1Password
+cask "1password-cli"
+# AeroSpace is an i3-like tiling window manager for macOS
+cask "nikitabobko/tap/aerospace", trusted: true
+# Android SDK component
+cask "android-platform-tools"
+# Agent orchestration platform
+cask "antigravity"
+# Terminal interface for Antigravity agents
+cask "antigravity-cli"
+# Chromium based browser
+cask "arc"
+# OpenAI's coding agent that runs in your terminal
+cask "codex"
+# Vietnamese keyboard
+cask "evkey"
+# Collaborative team software
+cask "figma"
+# Web browser
+cask "firefox"
+# Monospaced coding typeface with ligatures for programming operators
+cask "font-fira-code"
+# Set of tools to manage resources and applications hosted on Google Cloud
+cask "gcloud-cli"
+# Terminal emulator that uses platform-native UI and GPU acceleration
+cask "ghostty"
+# Web browser
+cask "google-chrome"
+# Keyboard customiser
+cask "karabiner-elements"
+# Software for Logitech devices
+cask "logi-options+"
+# Visual tool to design, develop and administer MySQL servers
+cask "mysqlworkbench"
+# App to write, plan, collaborate, and get organised
+cask "notion"
+# PHP IDE by JetBrains
+cask "phpstorm"
+# Code editor
+cask "rscode"
+# Tool to reverse the direction of scrolling
+cask "scroll-reverser"
+# Plugin for AWS CLI to start and end sessions that connect to managed instances
+cask "session-manager-plugin"
+# Open-source code editor
+cask "visual-studio-code"
+# GPU-accelerated cross-platform terminal emulator and multiplexer
+cask "wezterm"
+go "golang.org/x/tools/gopls"
+go "honnef.co/go/tools/cmd/staticcheck"
+npm "@anthropic-ai/claude-code"
+npm "@opencode/cli"
+brew "zsh-completions"

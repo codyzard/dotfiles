@@ -53,6 +53,10 @@ ensure_zsh() {
     status_line "OK" "zsh" "$(command -v zsh)"
     return
   fi
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "zsh" "would install via package manager"
+    return
+  fi
   if ! pkg_install "zsh" "zsh" "zsh" "zsh"; then
     status_line "FAIL" "zsh" "auto-install failed; please install zsh manually"
   fi
@@ -68,6 +72,11 @@ ensure_oh_my_zsh() {
     return
   fi
 
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "oh-my-zsh" "would clone into $HOME/.oh-my-zsh"
+    return
+  fi
+
   status_line "ACTION" "oh-my-zsh" "installing into $HOME/.oh-my-zsh"
   if [[ -d "$HOME/.oh-my-zsh" ]]; then
     # Preserve existing custom/ (plugins/symlinks) if an earlier run created ~/.oh-my-zsh/custom
@@ -77,7 +86,8 @@ ensure_oh_my_zsh() {
       if [[ -d "$HOME/.oh-my-zsh/custom" ]]; then
         cp -a "$HOME/.oh-my-zsh/custom/." "$tmp_omz/custom/"
       fi
-      local backup="$HOME/.oh-my-zsh.bak.$(date +%s)"
+      local backup
+      backup="$HOME/.oh-my-zsh.bak.$(date +%s)"
       mv "$HOME/.oh-my-zsh" "$backup"
       mv "$tmp_omz" "$HOME/.oh-my-zsh"
       rm -rf "$backup"
@@ -100,6 +110,10 @@ install_zsh_custom_plugin() {
   local dest="$ZSH_CUSTOM_DIR/plugins/$name"
   if [[ -d "$dest" ]]; then
     status_line "OK" "$name" "$dest"
+    return
+  fi
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "$name" "would clone $repo"
     return
   fi
   if ! command -v git >/dev/null 2>&1; then
@@ -148,6 +162,11 @@ ensure_default_shell() {
   current_shell="$(get_login_shell)"
   if [[ "$(basename "$current_shell" 2>/dev/null || true)" == "zsh" ]]; then
     status_line "OK" "Default shell" "$current_shell"
+    return
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "Default shell" "would switch to $zsh_path"
     return
   fi
 
@@ -202,7 +221,7 @@ check_module() {
   check_cmd "zsh"
   check_path "$HOME/.zshrc" "zshrc"
   check_path "$HOME/.oh-my-zsh/oh-my-zsh.sh" "oh-my-zsh"
-  check_path "$ZSH_CUSTOM_DIR/work.zsh" "work.zsh (optional local)"
+  check_path "$ZSH_CUSTOM_DIR/work.zsh" "work.zsh (optional local)" true
 
   local found=""
   if found="$(find_zsh_plugin "zsh-autosuggestions" "zsh-autosuggestions.zsh")"; then
@@ -221,16 +240,16 @@ check_module() {
     status_line "MISS" "zsh-syntax-highlighting" "missing"
   fi
 
-  check_path "$HOME/.p10k.zsh" "powerlevel10k config (optional)"
-  check_path "$HOME/.nvm" "nvm directory"
+  check_path "$HOME/.nvm" "nvm directory" true
 
   local cmd
   for cmd in eza zoxide pnpm docker; do
-    check_cmd "$cmd"
+    check_cmd "$cmd" "$cmd (optional)" true
   done
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  # shellcheck source=../lib/common.sh
   source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"
   run_standalone_module "$@"
 fi

@@ -10,16 +10,39 @@ ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 MODE="${MODE:-symlink}"
 CHECK_ONLY="${CHECK_ONLY:-false}"
 INSTALL_MISSING="${INSTALL_MISSING:-false}"
+DRY_RUN="${DRY_RUN:-false}"
 
 UNAME_S=$(uname -s 2>/dev/null || echo "unknown")
 case "$UNAME_S" in
   Darwin) OS="macos" ;;
-  Linux)  OS="linux" ;;
-  *)      OS="other" ;;
+  Linux) OS="linux" ;;
+  *) OS="other" ;;
 esac
+
+# Status counters shared by every sourced module (macOS ships bash 3.2: no associative arrays).
+COUNT_OK=0
+COUNT_MISS=0
+COUNT_WARN=0
+COUNT_FAIL=0
+COUNT_SKIP=0
+COUNT_ACTION=0
+COUNT_INFO=0
+COUNT_PLAN=0
 
 status_line() {
   local state="$1" label="$2" detail="${3:-}"
+
+  case "$state" in
+    OK) COUNT_OK=$((COUNT_OK + 1)) ;;
+    MISS) COUNT_MISS=$((COUNT_MISS + 1)) ;;
+    WARN) COUNT_WARN=$((COUNT_WARN + 1)) ;;
+    FAIL) COUNT_FAIL=$((COUNT_FAIL + 1)) ;;
+    SKIP) COUNT_SKIP=$((COUNT_SKIP + 1)) ;;
+    ACTION) COUNT_ACTION=$((COUNT_ACTION + 1)) ;;
+    PLAN) COUNT_PLAN=$((COUNT_PLAN + 1)) ;;
+    *) COUNT_INFO=$((COUNT_INFO + 1)) ;;
+  esac
+
   if [[ -n "$detail" ]]; then
     printf "[%s] %s - %s\n" "$state" "$label" "$detail"
   else
@@ -27,7 +50,29 @@ status_line() {
   fi
 }
 
+# Print a run summary. Returns 1 when something needs attention, so callers can
+# do: print_summary || exit 1
+print_summary() {
+  local problems=$((COUNT_MISS + COUNT_FAIL))
+
+  printf '\n== Summary ==\n'
+  printf 'ok=%d missing=%d warnings=%d failed=%d skipped=%d actions=%d planned=%d\n' \
+    "$COUNT_OK" "$COUNT_MISS" "$COUNT_WARN" "$COUNT_FAIL" "$COUNT_SKIP" "$COUNT_ACTION" "$COUNT_PLAN"
+
+  if [[ "$problems" -gt 0 ]]; then
+    printf 'Result: %d item(s) need attention\n' "$problems"
+    return 1
+  fi
+
+  printf 'Result: all good\n'
+  return 0
+}
+
 run_sudo() {
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "sudo $*" "dry run; command not executed"
+    return 0
+  fi
   if [[ -t 0 ]]; then
     sudo "$@"
   else
@@ -39,6 +84,11 @@ run_sudo() {
 # Pass "-" to skip a package manager; prefix brew_pkg with "--cask " for casks.
 pkg_install() {
   local label="$1" brew_pkg="$2" dnf_pkg="$3" apt_pkg="$4"
+
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "$label" "would install (brew: $brew_pkg, dnf: $dnf_pkg, apt: $apt_pkg)"
+    return 0
+  fi
 
   if [[ "$OS" == "macos" && "$brew_pkg" != "-" ]] && command -v brew >/dev/null 2>&1; then
     status_line "ACTION" "$label" "installing via Homebrew ($brew_pkg)"
@@ -74,51 +124,106 @@ pkg_install() {
   return 1
 }
 
-backup_if_exists() {
-  local target="$1"
-  if [[ -e "$target" || -L "$target" ]]; then
-    local backup="${target}.bak.$(date +%s)"
-    mv "$target" "$backup"
-    echo "Backed up $target -> $backup"
-  fi
-}
-
 link_or_copy() {
   local src="$1" dest="$2"
+  local dest_dir tmp backup=""
+
   # Idempotent: skip if already symlinked to src (avoids .bak clutter on re-runs)
   if [[ "$MODE" == "symlink" && "$(readlink "$dest" 2>/dev/null || true)" == "$src" ]]; then
     echo "Already linked: $dest"
-    return
+    return 0
   fi
-  mkdir -p "$(dirname "$dest")"
-  backup_if_exists "$dest"
+  if [[ "$MODE" == "copy" && -f "$dest" ]] && cmp -s "$src" "$dest"; then
+    echo "Already copied: $dest"
+    return 0
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    if [[ "$MODE" == "copy" ]]; then
+      status_line "PLAN" "$dest" "would copy from $src"
+    else
+      status_line "PLAN" "$dest" "would link to $src"
+    fi
+    return 0
+  fi
+
+  if [[ ! -e "$src" ]]; then
+    status_line "FAIL" "$dest" "source $src is missing"
+    return 0
+  fi
+
+  dest_dir="$(dirname "$dest")"
+  if ! mkdir -p "$dest_dir"; then
+    status_line "FAIL" "$dest" "could not create $dest_dir"
+    return 0
+  fi
+
+  # Build the new entry next to the destination first, so a failed link/copy can
+  # never leave the user without a working config.
+  tmp="$dest.tmp.$$"
+  rm -f "$tmp"
+  if [[ "$MODE" == "copy" ]]; then
+    if ! cp -R "$src" "$tmp"; then
+      rm -f "$tmp"
+      status_line "FAIL" "$dest" "copy failed; the existing config was left untouched"
+      return 0
+    fi
+  else
+    if ! ln -s "$src" "$tmp"; then
+      rm -f "$tmp"
+      status_line "FAIL" "$dest" "symlink creation failed; the existing config was left untouched"
+      return 0
+    fi
+  fi
+
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    backup="${dest}.bak.$(date +%s)"
+    if ! mv "$dest" "$backup"; then
+      rm -f "$tmp"
+      status_line "FAIL" "$dest" "could not back up the existing config"
+      return 0
+    fi
+    echo "Backed up $dest -> $backup"
+  fi
+
+  if ! mv "$tmp" "$dest"; then
+    if [[ -n "$backup" ]]; then
+      mv "$backup" "$dest" 2>/dev/null || true
+    fi
+    rm -f "$tmp"
+    status_line "FAIL" "$dest" "could not move the new config into place"
+    return 0
+  fi
 
   if [[ "$MODE" == "copy" ]]; then
-    cp -R "$src" "$dest"
     echo "Copied $src -> $dest"
   else
-    ln -s "$src" "$dest"
     echo "Linked $src -> $dest"
   fi
+  return 0
 }
 
 check_cmd() {
-  local cmd="$1" label="${2:-$1}"
+  local cmd="$1" label="${2:-$1}" optional="${3:-false}"
   if command -v "$cmd" >/dev/null 2>&1; then
     status_line "OK" "$label" "$(command -v "$cmd")"
   elif [[ "$OS" == "macos" && "$cmd" == "ghostty" && -d "/Applications/Ghostty.app" ]]; then
     status_line "OK" "$label" "/Applications/Ghostty.app"
   elif [[ "$OS" == "macos" && "$cmd" == "wezterm" && -d "/Applications/WezTerm.app" ]]; then
     status_line "OK" "$label" "/Applications/WezTerm.app"
+  elif [[ "$optional" == true ]]; then
+    status_line "SKIP" "$label" "not installed (optional)"
   else
     status_line "MISS" "$label" "not found"
   fi
 }
 
 check_path() {
-  local path="$1" label="${2:-$1}"
+  local path="$1" label="${2:-$1}" optional="${3:-false}"
   if [[ -e "$path" ]]; then
     status_line "OK" "$label" "$path"
+  elif [[ "$optional" == true ]]; then
+    status_line "SKIP" "$label" "missing (optional)"
   else
     status_line "MISS" "$label" "missing"
   fi
@@ -173,6 +278,10 @@ install_optional_cli() {
   if [[ "$CHECK_ONLY" == true || "$INSTALL_MISSING" != true ]]; then
     return
   fi
+  if [[ "$DRY_RUN" == true ]]; then
+    status_line "PLAN" "$friendly" "would install (brew: $brew_arg, linux: $linux_hint)"
+    return
+  fi
   if [[ "$OS" == "macos" ]] && command -v brew >/dev/null 2>&1 && [[ "$brew_arg" != "manual" ]]; then
     status_line "ACTION" "$friendly" "installing via Homebrew"
     # shellcheck disable=SC2086
@@ -184,6 +293,19 @@ install_optional_cli() {
       return
     fi
   fi
+
+  # Linux: prefer npm for the Node-based CLIs, then fall back to a manual hint.
+  if [[ "$OS" == "linux" ]] && [[ "$linux_hint" == npm\ install\ -g\ * ]] && command -v npm >/dev/null 2>&1; then
+    status_line "ACTION" "$friendly" "installing via npm"
+    # shellcheck disable=SC2086
+    if $linux_hint >/dev/null 2>&1; then
+      status_line "OK" "$friendly" "installed via npm"
+      return
+    fi
+    status_line "FAIL" "$friendly" "npm install failed; install manually ($linux_hint)"
+    return
+  fi
+
   status_line "INFO" "$friendly" "install manually: $linux_hint"
 }
 
@@ -195,8 +317,9 @@ run_standalone_module() {
       --copy) MODE="copy" ;;
       --check) CHECK_ONLY=true ;;
       --install-missing) INSTALL_MISSING=true ;;
+      --dry-run) DRY_RUN=true ;;
       --help)
-        echo "Usage: $0 [--copy] [--check] [--install-missing]"
+        echo "Usage: $0 [--copy] [--check] [--install-missing] [--dry-run]"
         exit 0
         ;;
       *)
@@ -206,9 +329,16 @@ run_standalone_module() {
     esac
   done
 
+  if [[ "$CHECK_ONLY" == true && "$DRY_RUN" == true ]]; then
+    echo "--check and --dry-run are mutually exclusive" >&2
+    exit 1
+  fi
+
   if [[ "$CHECK_ONLY" == true ]]; then
     check_module
   else
     setup_module
   fi
+
+  print_summary || exit 1
 }

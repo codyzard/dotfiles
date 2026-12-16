@@ -230,6 +230,10 @@ if.app-id = 'com.microsoft.VSCode'
 run = 'move-node-to-workspace C'
 
 [[on-window-detected]]
+if.app-id = 'com.rokartur.rscode'
+run = 'move-node-to-workspace C'
+
+[[on-window-detected]]
 if.app-id = 'com.google.antigravity'
 run = 'move-node-to-workspace Q'
 

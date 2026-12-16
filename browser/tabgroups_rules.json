@@ -62,6 +62,11 @@
                 "method": "regex",
                 "target": "hostname",
                 "value": "^(?!.*calendar\\.google\\.com)(?!.*translate\\.google\\.com).*google\\.com"
+            },
+            {
+                "method": "includes",
+                "target": "hostname",
+                "value": "daily.dev"
             }
         ]
     },
@@ -147,7 +152,7 @@
     },
     "rule-lof4p4bp": {
         "enabled": true,
-        "groupName": "Git",
+        "groupName": "Github",
         "id": "rule-lof4p4bp",
         "ruleName": "Github",
         "urlMatches": [
@@ -233,19 +238,19 @@
     },
     "rule-m0onke03": {
         "enabled": true,
-        "groupName": "stg",
+        "groupName": "Staging",
         "id": "rule-m0onke03",
         "ruleName": "Staging",
         "urlMatches": [
             {
                 "method": "includes",
                 "target": "hostname",
-                "value": "prtimes.basemachina.com"
+                "value": "stg-prtimes.net"
             },
             {
                 "method": "includes",
                 "target": "hostname",
-                "value": "stg-prtimes.net"
+                "value": "stg-prtimes.com"
             }
         ]
     },
@@ -269,9 +274,9 @@
     },
     "rule-mo18mt5y": {
         "enabled": true,
-        "groupName": "prtimes",
+        "groupName": "PR TIMES",
         "id": "rule-mo18mt5y",
-        "ruleName": "prtimes",
+        "ruleName": "PR TIMES",
         "urlMatches": [
             {
                 "method": "includes",
@@ -287,6 +292,32 @@
                 "method": "includes",
                 "target": "hostname",
                 "value": "prtimes.com"
+            }
+        ]
+    },
+    "rule-mvyqas78": {
+        "enabled": true,
+        "groupName": "Basemachina",
+        "id": "rule-mvyqas78",
+        "ruleName": "Basemachina",
+        "urlMatches": [
+            {
+                "method": "includes",
+                "target": "hostname",
+                "value": "basemachina.com"
+            }
+        ]
+    },
+    "rule-mwa3ddj5": {
+        "enabled": true,
+        "groupName": "Metabase",
+        "id": "rule-mwa3ddj5",
+        "ruleName": "Metabase",
+        "urlMatches": [
+            {
+                "method": "includes",
+                "target": "hostname",
+                "value": "metabase.prtimes-tools.jp"
             }
         ]
     },

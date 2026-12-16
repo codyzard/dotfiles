@@ -14,7 +14,7 @@ Personal dotfiles supporting both **macOS** and **Linux** (Fedora `dnf` and Debi
 | `aerospace/` | `aerospace/aerospace.toml`, `aerospace/setup.sh` | `~/.config/aerospace/aerospace.toml` | macOS only |
 | `browser/` | `browser/tabgroups_rules.json`, `browser/auto_tab_groups_rules.json`, `browser/convert_tabgroups.py`, `browser/firefox/user.js`, `browser/setup.sh` | `~/.config/tabgroups_rules.json`, `~/.config/auto_tab_groups_rules.json`, Firefox profiles | macOS, Linux |
 | `gnome/` | `gnome/ghostshot-extension.js`, `gnome/monitors.xml`, `gnome/setup.sh` | GNOME Wayland (Vicinae, GhostShot, power shortcuts, `~/.config/monitors.xml` + GDM `/etc/xdg/monitors.xml`) | Linux only |
-| `.vscode/` | `.vscode/settings.json`, `.vscode/setup.sh` | macOS: `~/Library/Application Support/Code/User/settings.json`<br>Linux: `~/.config/Code/User/settings.json` | macOS, Linux |
+| `.vscode/` | `.vscode/settings.json`, `.vscode/extensions.txt`, `.vscode/setup.sh` | macOS: `~/Library/Application Support/Code/User/settings.json`<br>Linux: `~/.config/Code/User/settings.json`<br>RSCode: `~/.rscode/User/settings.json` | macOS, Linux |
 | `lib/` | `lib/common.sh` | Shared helpers (`pkg_install`, `link_or_copy`, `check_*`, etc.) | macOS, Linux |
 
 ## Usage
@@ -41,6 +41,26 @@ Personal dotfiles supporting both **macOS** and **Linux** (Fedora `dnf` and Debi
    - Automatically installs `zsh`, Oh My Zsh, and Zsh autocomplete/highlighting plugins (`zsh-autosuggestions`, `zsh-completions`, `zsh-syntax-highlighting`), then sets `zsh` as your default login shell (`chsh -s`).
    - Existing files are backed up with a timestamped `.bak.*` suffix.
    - Missing **Fira Code** font is auto-installed via Homebrew (macOS), `dnf` (Fedora), or `apt-get` (Debian/Ubuntu).
+
+## RSCode
+
+Run `./setup.sh --only .vscode --install-missing` to install RSCode, share settings
+with VS Code and restore extensions. With RSCode already on PATH, use
+`./setup.sh --only .vscode`.
+
+- macOS uses Homebrew.
+- Linux uses Python 3.9+ to download the latest official [RSCode release](https://github.com/rokartur/rscode/releases)
+  for x86_64 or ARM64, checks its SHA-256 digest, then installs the package with
+  dnf (Fedora) or apt-get (Debian/Ubuntu). The current builds require glibc 2.39+.
+  VS Code honors `XDG_CONFIG_HOME`. RSCode uses `~/.rscode/User/settings.json`.
+
+Use `./setup.sh --only .vscode --check` to list missing IDs.
+Rerun setup to retry failed installs. For extensions unavailable on Open VSX,
+install a compatible VSIX with `rscode --install-extension path/to/extension.vsix`.
+
+To refresh the list after changing extensions, run
+`rscode --list-extensions | LC_ALL=C sort -fu > .vscode/extensions.txt`
+and review the diff before committing.
 
 ## Linux (Fedora / GNOME Wayland) — `gnome/setup.sh`
 
